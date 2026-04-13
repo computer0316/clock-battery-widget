@@ -1,0 +1,63 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Grant Gradle wrapper permissions
+        run: chmod +x gradlew
+
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClockBatteryWidget-debug
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 30
+
+      - name: Create Release
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: "ClockBatteryWidget v${{ github.run_number }}"
+          body: |
+            ## 桌面时钟电量小部件
+            
+            ### 功能
+            - 超大粗体时间显示（分离时/分）
+            - 4段电量颜色：🔴≤25% 🟠≤50% 🟡≤75% 🟢>75%
+            - 充电时显示⚡图标
+            - 实时更新（每分钟）
+            
+            ### 安装方法
+            1. 下载 APK 文件到手机
+            2. 打开文件管理器，点击安装（需开启"未知来源"权限）
+            3. 安装完成后，长按桌面空白处 → 小部件 → 找到并拖出
+          files: app/build/outputs/apk/debug/*.apk
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

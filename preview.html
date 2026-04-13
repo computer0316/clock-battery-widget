@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>时钟电量小部件预览</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Segoe UI', 'PingFang SC', sans-serif;
+    color: white;
+    padding: 20px;
+  }
+
+  h1 {
+    font-size: 18px;
+    color: #aaa;
+    margin-bottom: 40px;
+    letter-spacing: 2px;
+  }
+
+  /* 手机外框 */
+  .phone {
+    width: 360px;
+    height: 640px;
+    background: linear-gradient(180deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    border-radius: 40px;
+    border: 3px solid #333;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.6), inset 0 0 30px rgba(255,255,255,0.02);
+  }
+
+  /* 刘海 */
+  .notch {
+    width: 120px;
+    height: 28px;
+    background: #111;
+    border-radius: 0 0 20px 20px;
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+  }
+
+  /* 壁纸效果 */
+  .wallpaper {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 30% 70%, rgba(100,50,200,0.3) 0%, transparent 60%),
+      radial-gradient(ellipse at 70% 30%, rgba(50,100,200,0.2) 0%, transparent 60%);
+  }
+
+  /* 小部件容器 */
+  .widget-wrapper {
+    position: absolute;
+    top: 60px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 280px;
+  }
+
+  /* 小部件本体 */
+  .widget {
+    background: rgba(26, 26, 46, 0.88);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+
+  .time-display {
+    font-size: 72px;
+    font-weight: 300;
+    color: #fff;
+    letter-spacing: 2px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 30px rgba(255,255,255,0.3);
+  }
+
+  .colon-blink {
+    animation: blink 1s step-end infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  .date-display {
+    font-size: 14px;
+    color: rgba(255,255,255,0.75);
+    margin-top: 6px;
+    letter-spacing: 1px;
+  }
+
+  .divider {
+    width: 60px;
+    height: 1px;
+    background: rgba(255,255,255,0.2);
+    margin: 14px 0;
+  }
+
+  .battery-display {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  .battery-green { color: #66FF88; }
+  .battery-orange { color: #FFAA00; }
+  .battery-red { color: #FF4444; }
+
+  /* 桌面图标区 */
+  .icons-row {
+    position: absolute;
+    bottom: 40px;
+    left: 0; right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    padding: 0 20px;
+  }
+
+  .app-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+  }
+
+  /* 控制面板 */
+  .controls {
+    margin-top: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: 360px;
+  }
+
+  .controls h2 {
+    font-size: 14px;
+    color: #888;
+    letter-spacing: 1px;
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .slider-row label {
+    width: 60px;
+    font-size: 13px;
+    color: #aaa;
+    text-align: right;
+  }
+
+  input[type=range] {
+    flex: 1;
+    accent-color: #7c6cf5;
+  }
+
+  .slider-val {
+    width: 50px;
+    font-size: 13px;
+    color: #ccc;
+  }
+
+  /* 项目信息 */
+  .info {
+    margin-top: 40px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 20px 24px;
+    width: 360px;
+  }
+
+  .info h3 {
+    font-size: 14px;
+    color: #9f7aea;
+    margin-bottom: 12px;
+    letter-spacing: 1px;
+  }
+
+  .info-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: #bbb;
+    line-height: 1.5;
+  }
+
+  .info-item span:first-child { font-size: 16px; }
+
+  .path-box {
+    background: rgba(0,0,0,0.3);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: #7ec8e3;
+    word-break: break-all;
+    margin-top: 10px;
+    font-family: 'Courier New', monospace;
+  }
+</style>
+</head>
+<body>
+
+<h1>📱 时钟电量小部件 · 效果预览</h1>
+
+<!-- 手机预览 -->
+<div class="phone">
+  <div class="notch"></div>
+  <div class="wallpaper"></div>
+
+  <div class="widget-wrapper">
+    <div class="widget">
+      <div class="time-display">
+        <span id="hours">00</span><span class="colon-blink">:</span><span id="minutes">00</span>
+      </div>
+      <div class="date-display" id="date-text">04月13日 周一</div>
+      <div class="divider"></div>
+      <div class="battery-display battery-green" id="battery-text">🔋 87%</div>
+    </div>
+  </div>
+
+  <!-- 底部图标 -->
+  <div class="icons-row">
+    <div class="app-icon" style="background:#1e88e5">📞</div>
+    <div class="app-icon" style="background:#43a047">💬</div>
+    <div class="app-icon" style="background:#e53935">📷</div>
+    <div class="app-icon" style="background:#8e24aa">🎵</div>
+    <div class="app-icon" style="background:#f4511e">🌐</div>
+  </div>
+</div>
+
+<!-- 交互控制 -->
+<div class="controls">
+  <h2>⚙️ 模拟调节</h2>
+  <div class="slider-row">
+    <label>电量</label>
+    <input type="range" id="batterySlider" min="0" max="100" value="87" oninput="updateBattery(this.value)">
+    <span class="slider-val" id="batteryVal">87%</span>
+  </div>
+  <div class="slider-row">
+    <label style="width:80px">充电中</label>
+    <input type="checkbox" id="chargingCheck" onchange="updateBattery(document.getElementById('batterySlider').value)" style="width:20px;height:20px;accent-color:#9f7aea">
+    <span style="font-size:13px;color:#aaa">勾选模拟充电状态</span>
+  </div>
+</div>
+
+<!-- 项目说明 -->
+<div class="info">
+  <h3>📁 项目文件位置</h3>
+  <div class="info-item">
+    <span>📂</span>
+    <span>完整 Android Studio 项目已生成：</span>
+  </div>
+  <div class="path-box">C:\Users\Administrator\WorkBuddy\20260413194453\ClockBatteryWidget\</div>
+
+  <h3 style="margin-top:16px">🚀 构建步骤</h3>
+  <div class="info-item"><span>1️⃣</span><span>用 Android Studio 打开 ClockBatteryWidget 文件夹</span></div>
+  <div class="info-item"><span>2️⃣</span><span>等待 Gradle 同步（首次约 5-10 分钟）</span></div>
+  <div class="info-item"><span>3️⃣</span><span>菜单：Build → Build APK(s)</span></div>
+  <div class="info-item"><span>4️⃣</span><span>APK 位于：app/build/outputs/apk/debug/</span></div>
+  <div class="info-item"><span>5️⃣</span><span>传到手机安装，长按桌面添加小部件</span></div>
+
+  <h3 style="margin-top:16px">✨ 功能说明</h3>
+  <div class="info-item"><span>🕐</span><span>72sp 超大字体时间显示，每分钟自动刷新</span></div>
+  <div class="info-item"><span>🔋</span><span>实时电量，电量高 → 绿色，低 → 橙色，危急 → 红色</span></div>
+  <div class="info-item"><span>⚡</span><span>充电时显示闪电图标</span></div>
+  <div class="info-item"><span>🎨</span><span>深色半透明背景，不遮挡壁纸</span></div>
+  <div class="info-item"><span>📐</span><span>支持拖拽缩放大小，最小 3×2 格</span></div>
+</div>
+
+<script>
+  // 实时时钟
+  function updateClock() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    document.getElementById('hours').textContent = h;
+    document.getElementById('minutes').textContent = m;
+
+    const days = ['周日','周一','周二','周三','周四','周五','周六'];
+    const month = String(now.getMonth()+1).padStart(2,'0');
+    const day = String(now.getDate()).padStart(2,'0');
+    document.getElementById('date-text').textContent =
+      `${month}月${day}日 ${days[now.getDay()]}`;
+  }
+
+  function updateBattery(val) {
+    const level = parseInt(val);
+    const charging = document.getElementById('chargingCheck').checked;
+    document.getElementById('batteryVal').textContent = level + '%';
+
+    const el = document.getElementById('battery-text');
+    if (charging) {
+      el.textContent = '⚡ ' + level + '%';
+      el.className = 'battery-display battery-green';
+    } else {
+      if (level <= 15) {
+        el.textContent = '🪫 ' + level + '%';
+        el.className = 'battery-display battery-red';
+      } else if (level <= 30) {
+        el.textContent = '🪫 ' + level + '%';
+        el.className = 'battery-display battery-orange';
+      } else {
+        el.textContent = '🔋 ' + level + '%';
+        el.className = 'battery-display battery-green';
+      }
+    }
+  }
+
+  updateClock();
+  setInterval(updateClock, 1000);
+</script>
+
+</body>
+</html>

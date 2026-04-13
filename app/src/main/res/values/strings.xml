@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">时钟电量小部件</string>
+    <string name="widget_description">在桌面显示大字体时间和电量</string>
+</resources>
