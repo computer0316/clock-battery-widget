@@ -1,0 +1,32 @@
+name: Build APK
+
+on:
+  push:
+    branches:
+      - master
+      - main
+  pull_request:
+    branches:
+      - master
+      - main
+
+gitee:
+  triggers:
+    push:
+      branches:
+        - master
+        - main
+
+stages:
+  - build
+
+build_apk:
+  stage: build
+  type: androidbuild
+  artifact_path: app/build/outputs/apk/debug/
+  script:
+    - chmod +x gradlew
+    - ./gradlew assembleDebug --no-daemon
+  caches:
+    - gradle
+    - android_build_cache
